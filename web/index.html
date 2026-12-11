@@ -771,6 +771,29 @@ main table{width:100%!important;font-size:13.5px}main table td,main table th{pad
 .po{color:#b02a17}.pg{color:#3f6b35}
 @media (max-width:820px){.payhead2{flex-wrap:wrap}.pbox{flex:1 1 40%;margin:0 8px 8px 0;padding:10px 12px}.pbox b{font-size:22px}.pbox.pprice{flex:1 1 100%;margin-right:0;flex-direction:row;align-items:center}.pbox.pprice b{font-size:20px;margin:0 10px}.pbox.pprice small{flex:1}
 .ptab td,.ptab th{padding:8px 6px!important}.ptab td{font-size:15px}.ptab .pact button{padding:8px 10px!important;margin-left:4px}}
+.ptab .mcol small{font-weight:700}.ptab .mz{color:#c9b597}
+@media (max-width:820px){.ptab .mold{display:none}.ptab .mcol small{font-size:11px}}
+@media (max-width:820px){.ptab .pact,.ptab th:last-child,.ptab tfoot td:last-child{display:none}}
+.pseg{display:flex;background:#eadcc6;border-radius:18px;padding:5px;margin-bottom:12px}.pseg button{flex:1;border:0;background:transparent;font:800 19px var(--sans);color:#6b5847;padding:13px;border-radius:14px;cursor:pointer}.pseg button.on{background:#fffaf2;color:#2b2118;box-shadow:var(--sh)}
+.prow{display:flex;align-items:center;width:100%;border:0;text-align:left;background:#fffaf2;border-radius:20px;padding:14px 20px;margin-bottom:10px;box-shadow:var(--sh);cursor:pointer;min-height:80px;color:#2b2118}
+.prow.due{box-shadow:inset 6px 0 0 #c0321f,var(--sh)}
+.pwho{flex:1;min-width:0}.pwho b{display:block;font:800 22px var(--sans)}.pwho small{color:#7a6654;font-size:15px}
+.pdots{display:flex;margin-right:18px}.pdot{display:flex;flex-direction:column;align-items:center;margin-left:12px}.pdot small{font:700 12px var(--sans);color:#7a6654}
+.pdot i,.plegend i{width:26px;height:26px;border-radius:50%;margin-top:3px;display:flex;align-items:center;justify-content:center;font:800 14px var(--sans);font-style:normal;color:#fff}
+.pdot i.o,.plegend i.o{background:#c0321f}.pdot i.p,.plegend i.p{background:#3f6b35}.pdot i.n,.plegend i.n{background:#e4d7c3}
+.plegend i{display:inline-block;width:12px;height:12px;margin:0 4px 0 10px;vertical-align:-1px}
+.pamt{font:800 25px var(--sans);color:#b02a17;min-width:120px;text-align:right}.pamt.ok{color:#3f6b35;font-size:19px}.pamt small{display:block;font-size:13px;font-weight:600}
+.pchev{font-size:30px;color:#c4ae90;margin-left:10px}.pempty{text-align:center;padding:34px;color:#7a6654;font-size:19px}
+.pkh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.pkh b{font:800 24px var(--sans)}.pkh span{font:800 22px var(--sans)}
+.pqb{display:flex;flex-wrap:wrap;margin:0 -5px}.pqb button{flex:1 1 calc(50% - 10px);margin:5px;border:0;border-radius:18px;padding:18px 10px;font:800 20px var(--sans);background:#f3e7d4;color:#2b2118;display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.pqb button small{font:600 14px var(--sans);color:#7a6654;margin-top:3px}.pqb .pall{flex-basis:100%;background:#3f6b35;color:#fff}.pqb .pall small{color:#d9ead2}
+.phist{margin-top:14px;border-top:1px solid #eadcc6;padding-top:8px}
+@media (max-width:820px){.prow{flex-wrap:wrap;padding:12px 14px}.pdots{order:3;width:100%;margin:8px 0 0}.pdot{flex-direction:row;margin:0 12px 0 0}.pdot i{margin:0 0 0 5px;width:22px;height:22px;font-size:12px}.pamt{font-size:22px;min-width:0}.pchev{display:none}}
+.psum2{flex:1.4 1 0!important}.ps2,.pkq{display:flex}.ps2>div,.pkq>div{flex:1}.ps2>div+div{border-left:2px solid #eadcc6;padding-left:16px;margin-left:4px}
+.ps2 b{display:block;white-space:nowrap}.ps2 span,.pkq span{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.pkq{background:#f3e7d4;border-radius:14px;padding:10px 14px;margin:0 0 12px}.pkq b{display:block;font-size:22px;font-weight:800;color:var(--ink)}.pkq>div+div{border-left:2px solid #e2cfb1;padding-left:14px}
+.pdot i{font-style:normal;font-weight:800;font-size:15px}.pdot i.n{color:#a8957a!important}
+@media (max-width:820px){.psum2 .ps2 b{font-size:21px!important}.psum2 .ps2 span{font-size:11px;white-space:nowrap}.ps2>div+div{padding-left:10px}}
 </style>
 </head>
 <body>
@@ -925,6 +948,45 @@ function fxHtml(){const k=fxKind(),se=season();let h="";
   if(xmas()&&["weihnachten","silvester"].indexOf(sceneImg())<0){const N=26;let b="";for(let i=0;i<N;i++){const x=i/(N-1)*100,y=8+Math.sin(i/(N-1)*Math.PI*3)*-5+5;b+=`<circle cx="${x}" cy="${y+3}" r="1.25" fill="${["#ff4d4d","#ffd23f","#4dd2ff","#7dff6a","#ff8af0"][i%5]}" class="fbulb" style="animation-delay:-${(i%5)*0.35}s"/>`;}
     h+=`<svg class="fgar" viewBox="0 0 100 22" preserveAspectRatio="none"><path d="M0 8 ${Array.from({length:25},(_,i)=>{const x=(i+1)/25*100,y=8+Math.sin((i+1)/25*Math.PI*3)*-5+5;return "L"+x.toFixed(1)+" "+y.toFixed(1);}).join(" ")}" stroke="#2b4a22" stroke-width=".6" fill="none" vector-effect="non-scaling-stroke"/>${b}</svg>`;}
   return `<div class="fx fx-${k} fx-${se}">${h}</div>`;}
+// ---------- Einstreu-Abrechnung: eine Zeile pro Einsteller, antippen = kassieren ----------
+let payMode="open";
+function payRender(pe){const un=D.products[0]?D.products[0].unit:"Sack",pz=PRICE(),now=new Date();
+  const MK=[2,1,0].map(b=>{const d=new Date(now.getFullYear(),now.getMonth()-b,1);return {k:d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),s:MON[d.getMonth()].slice(0,3),f:MON[d.getMonth()]};});
+  const rows=byName().map(u=>{const a=acct(u.id),am=acctMonths(u.id);return {u,a,am};});
+  const totO=rows.reduce((t,r)=>t+Math.max(0,r.a.open),0),nO=rows.filter(r=>r.a.open>0).length;
+  const decQ=rows.reduce((t,r)=>t+((r.am[MK[2].k]||{}).q||0),0),allQ=rows.reduce((t,r)=>t+Object.keys(r.am).reduce((a,k)=>a+r.am[k].q,0),0);
+  const list=rows.filter(r=>payMode==="all"||r.a.open>0).sort((x,y)=>y.a.open-x.a.open||x.u.name.localeCompare(y.u.name));
+  const dot=(r,m)=>{const x=r.am[m.k];const c=!x||!x.q?"n":x.open>0?"o":"p";return `<span class="pdot"><small>${m.s}</small><i class="${c}">${x&&x.q?x.q:0}</i></span>`;};
+  pe.innerHTML=`<div class="payhead2">
+      <div class="pbox${totO>0?" pdue":" pok"}"><small>Noch offen</small><b>${totO>0?eur(totO):"✓ 0 €"}</b><span>${totO>0?`bei ${nO} Einsteller${nO>1?"n":""}`:"alles bezahlt"}</span></div>
+      <div class="pbox pmon psum2"><small>Genommen</small><div class="ps2"><div><b>${decQ} ${esc(un)}</b><span>im ${MK[2].f}</span></div><div><b>${allQ} ${esc(un)}</b><span>seit Beginn</span></div></div></div>
+      <button class="pbox pprice" id="pzBtn"><small>Preis pro ${esc(un)}</small><b>${eur(pz)}</b><span>ändern ›</span></button></div>
+    <div class="pseg"><button data-pm="open" class="${payMode==="open"?"on":""}">Offen (${nO})</button><button data-pm="all" class="${payMode==="all"?"on":""}">Alle (${rows.length})</button></div>
+    ${list.length?list.map(r=>{const x=r.a;return `<button class="prow${x.open>0?" due":""}" data-pk="${r.u.id}"><span class="pwho"><b>${esc(r.u.name)}</b><small>${esc(r.u.horse||"")}</small></span>
+      <span class="pdots">${MK.map(m=>dot(r,m)).join("")}</span>
+      <span class="pamt${x.open>0?"":" ok"}">${x.open>0?eur(x.open):x.open<0?"+"+eur(-x.open)+"<small>Guthaben</small>":"✓ bezahlt"}</span><span class="pchev">›</span></button>`;}).join(""):'<div class="pempty">🎉 Niemand schuldet etwas.</div>'}
+    <div class="hint plegend">Monate: <i class="o"></i>offen <i class="p"></i>bezahlt <i class="n"></i>nichts genommen · Zahl im Kreis = Säcke im Monat · Zeile antippen zum Kassieren. Zahlungen gleichen immer zuerst den ältesten Monat aus.</div>`;
+  document.getElementById("pzBtn").onclick=()=>numPad("Neuer Preis pro "+esc(un)+" in Euro",n=>{adm("product-set",{id:D.products[0].id,price:n});toast("Preis: "+eur(n)+" pro "+un);});
+  pe.querySelectorAll("[data-pm]").forEach(b=>b.onclick=()=>{payMode=b.dataset.pm;payRender(pe);});
+  pe.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>payKasse(b.dataset.pk));}
+function payKasse(pid){const u=U(pid),x=acct(pid),am=acctMonths(pid),un=D.products[0]?D.products[0].unit:"Sack";
+  const dt=t=>new Date(t).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"});
+  const mon=Object.keys(am).sort().filter(k=>am[k].open>0),now=new Date(),ck=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0"),mq=(am[ck]||{}).q||0,aq=Object.keys(am).reduce((t,k)=>t+am[k].q,0);
+  const m=modal(`<div class="mbox wide pkasse"><div class="pkh"><b>${esc(u.name)}${u.horse?" · "+esc(u.horse):""}</b><span class="${x.open>0?"po":"pg"}">${x.open>0?eur(x.open):x.open<0?"+"+eur(-x.open)+" Guthaben":"✓ bezahlt"}</span></div>
+    <div class="pkq"><div><b>${mq} ${esc(un)}</b><span>im ${MON[now.getMonth()]}</span></div><div><b>${aq} ${esc(un)}</b><span>seit Beginn</span></div></div>
+    <div class="hint" style="margin-bottom:12px">${x.open>0?"Was hat "+esc(u.name)+" bezahlt? Ein Tipp genügt.":"Alles bezahlt. Du kannst trotzdem eine Zahlung eintragen."}</div>
+    <div class="pqb">${x.open>0?`<button class="pall" data-amt="${x.open}" data-lab="alles">✓ Alles bezahlt<small>${eur(x.open)}</small></button>`:""}
+      ${mon.map(k=>`<button data-amt="${am[k].open}" data-lab="${MON[+k.slice(5)-1]}">${MON[+k.slice(5)-1]}<small>${am[k].q} ${esc(un)} · ${eur(am[k].open)}</small></button>`).join("")}
+      <button data-other="1">Anderer Betrag<small>Nummernfeld</small></button></div>
+    ${x.pays.length?`<div class="phist"><div class="hint">Bisherige Zahlungen</div>${x.pays.map(y=>`<div class="payr done"><span>${dt(y.t)} · <b>${eur(y.amt)}</b></span><button class="payundo" data-paydel="${y.id}">löschen</button></div>`).join("")}</div>`:""}
+    <button class="no" id="mNo" style="width:100%;margin-top:14px">Schließen</button></div>`);
+  m.querySelector("#mNo").onclick=closeModal;m.onclick=e=>{if(e.target===m)closeModal();};
+  const pay=async(amt,lab)=>{try{await api("pay-add",{p:pid,amt:amt});}catch(e){toast("Nicht gespeichert");return;}
+    modal(`<div class="mbox done"><div class="mi">${CHK}</div><div class="q">${esc(u.name)}: ${lab==="alles"?"alles bezahlt":lab==="betrag"?eur(amt)+" eingetragen":lab+" bezahlt"}</div><div class="what">${eur(amt)} gespeichert</div></div>`);
+    setTimeout(()=>{closeModal();renderAdmin();},1400);};
+  m.querySelectorAll("[data-amt]").forEach(b=>b.onclick=()=>{b.disabled=true;pay(+b.dataset.amt,b.dataset.lab);});
+  m.querySelector("[data-other]").onclick=()=>{closeModal();numPad(esc(u.name)+" – wie viel Euro bezahlt?",n=>pay(n,"betrag"));};
+  m.querySelectorAll("[data-paydel]").forEach(b=>b.onclick=()=>{if(confirmTwice(b)){closeModal();adm("pay-del",{id:b.dataset.paydel});}});}
 // ---------- Übersicht ----------
 const ICO={flame:'<path d="M12 22c4 0 7-3 7-7 0-3-2-5-3-7-1 2-2 3-3 3 0-3-1-6-4-9 0 4-4 6-4 12 0 5 3 8 7 8z"/>',
  task:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',box:'<path d="M3 9l9-5 9 5v10H3z"/><path d="M7 19v-6h10v6"/>',
@@ -1030,6 +1092,10 @@ const WK={rest:["Restmüll","#3b3b3b"],papier:["Papier","#2f6db5"],gelb:["Gelbe 
 const binSvg=(k,sz)=>`<svg class="bin" viewBox="0 0 24 28" width="${sz||26}" height="${(sz||26)*28/24}"><rect x="3" y="7" width="18" height="19" rx="2.5" fill="${WK[k][1]}"/><rect x="1.5" y="3.5" width="21" height="4" rx="1.5" fill="${WK[k][1]}"/><rect x="9" y="1" width="6" height="3" rx="1" fill="${WK[k][1]}"/><path d="M8 11v11M12 11v11M16 11v11" stroke="rgba(255,255,255,.45)" stroke-width="1.6" stroke-linecap="round"/></svg>`;
 // ---------- Einstreu-Konto je Einsteller ----------
 const PRICE=()=>{const p=D.products[0];return p&&p.price?+p.price:10;};
+// Offene Beträge nach Monat: Zahlungen werden immer auf den ältesten offenen Monat angerechnet
+function acctMonths(pid){const pr=PRICE(),by={};D.log.filter(e=>e.p===pid).forEach(e=>{const d=new Date(e.t),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");by[k]=(by[k]||0)+e.q;});
+  let paid=(D.payments||[]).filter(x=>x.p===pid).reduce((a,x)=>a+x.amt,0);const out={};
+  Object.keys(by).sort().forEach(k=>{const owed=Math.round(by[k]*pr*100)/100,pay=Math.min(paid,owed);paid=Math.round((paid-pay)*100)/100;out[k]={q:by[k],owed,open:Math.round((owed-pay)*100)/100};});return out;}
 function acct(pid){const sacks=D.log.filter(e=>e.p===pid).reduce((a,e)=>a+e.q,0),pays=(D.payments||[]).filter(x=>x.p===pid),paid=pays.reduce((a,x)=>a+x.amt,0),owed=Math.round(sacks*PRICE()*100)/100;
   return {sacks,owed,paid,open:Math.round((owed-paid)*100)/100,pays:pays.slice().sort((a,b)=>b.t-a.t)};}
 // ---------- Geburtstage, Fundkiste, Reparaturen ----------
@@ -1894,41 +1960,7 @@ function renderAdmin(){
   ppl.querySelectorAll("[data-rpin]").forEach(b=>b.onclick=()=>{if(confirmTwice(b)){adm("me-resetpin",{p:b.dataset.rpin});toast("PIN zurückgesetzt – beim nächsten Öffnen neu festlegen");}});
   ppl.querySelectorAll("[data-dp]").forEach(b=>b.onclick=()=>{if(confirmTwice(b))adm("people",{people:D.people.filter(u=>u.id!==b.dataset.dp)});});
   document.getElementById("addp").onclick=()=>{const n=document.getElementById("nn").value.trim();if(n)adm("people",{people:[...D.people,{name:n,horse:document.getElementById("nh").value.trim()}]});};
-  const pe=document.getElementById("payEd");if(pe){const un=D.products[0]?D.products[0].unit:"Sack",pz=PRICE();
-    const dt=t=>new Date(t).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"});
-    const rows=byName().map(u=>({u,a:acct(u.id)})).sort((x,y)=>(y.a.open>0)-(x.a.open>0)||y.a.open-x.a.open);
-    const totO=rows.reduce((t,r)=>t+Math.max(0,r.a.open),0),nO=rows.filter(r=>r.a.open>0).length;
-    const now=new Date(),m0=new Date(now.getFullYear(),now.getMonth(),1).getTime(),mn=MON[now.getMonth()];
-    const monQ=pid=>D.log.filter(e=>e.p===pid&&e.t>=m0).reduce((a,e)=>a+e.q,0);
-    rows.forEach(r=>{r.m=monQ(r.u.id);});
-    const totM=rows.reduce((t,r)=>t+r.m,0);
-    pe.innerHTML=`<div class="payhead2">
-      <div class="pbox pmon"><small>${mn} genommen</small><b>${totM} ${esc(un)}</b><span>${eur(totM*pz)}</span></div>
-      <div class="pbox${totO>0?" pdue":" pok"}"><small>Noch offen gesamt</small><b>${totO>0?eur(totO):"✓ 0 €"}</b><span>${totO>0?`bei ${nO} Einsteller${nO>1?"n":""}`:"alles bezahlt"}</span></div>
-      <button class="pbox pprice" id="pzBtn"><small>Preis pro ${esc(un)}</small><b>${eur(pz)}</b><span>ändern ›</span></button></div>
-    <table class="ptab"><thead><tr><th>Einsteller</th><th class="n">${mn}</th><th class="n">Offen</th><th></th></tr></thead><tbody>
-    ${rows.map(r=>{const x=r.a;return `<tr class="${x.open>0?"due":""}" data-pdet="${r.u.id}"><td><b>${esc(r.u.name)}</b><small>${esc(r.u.horse||"")}</small></td>
-      <td class="n"><b>${r.m}</b> ${esc(un)}<small>${eur(r.m*pz)}</small></td>
-      <td class="n">${x.open>0?`<b class="po">${eur(x.open)}</b>`:x.open<0?`<span class="pg">+${eur(-x.open)}</span><small>Guthaben</small>`:'<span class="pg">✓ bezahlt</span>'}</td>
-      <td class="pact"><button class="paybtn" data-payin="${r.u.id}">+<span class="rmx"> Zahlung</span><span class="rmy">€</span></button>${x.open>0?`<button class="payall" data-payall="${r.u.id}">✓<span class="rmx"> Rest</span></button>`:""}</td></tr>`;}).join("")}
-    </tbody><tfoot><tr><td>Gesamt</td><td class="n"><b>${totM}</b> ${esc(un)}<small>${eur(totM*pz)}</small></td><td class="n"><b>${eur(totO)}</b></td><td></td></tr></tfoot></table>
-    <div class="hint" style="margin-top:8px">Zeile antippen für Details und Zahlungen. „Offen“ zählt alle Monate zusammen.</div>`;
-    pe.querySelectorAll("[data-pdet]").forEach(tr=>tr.onclick=e=>{if(e.target.closest("button"))return;const u=U(tr.dataset.pdet),x=acct(u.id);
-      const m=modal(`<div class="mbox wide"><div class="q">${esc(u.name)}${u.horse?" · "+esc(u.horse):""}</div>
-        <div class="payline"><span>Genommen gesamt</span><span>${x.sacks} ${esc(un)} × ${eur(pz)}</span><b>${eur(x.owed)}</b></div>
-        <div class="payline"><span>Davon ${mn}</span><span>${monQ(u.id)} ${esc(un)}</span><b>${eur(monQ(u.id)*pz)}</b></div>
-        <div class="payline"><span>Bezahlt</span><span>${x.pays.length} Zahlung${x.pays.length===1?"":"en"}</span><b>${eur(x.paid)}</b></div>
-        <div class="payline"><span><b>${x.open>0?"Offen":x.open<0?"Guthaben":"Stand"}</b></span><span></span><b class="${x.open>0?"po":"pg"}">${x.open>0?eur(x.open):x.open<0?eur(-x.open):"✓ alles bezahlt"}</b></div>
-        ${x.pays.length?`<div class="hint" style="margin:12px 0 4px">Zahlungen</div>`+x.pays.map(y=>`<div class="payr done"><span>${dt(y.t)} · <b>${eur(y.amt)}</b></span><button class="payundo" data-paydel="${y.id}">löschen</button></div>`).join(""):""}
-        <button class="ok" id="mNo" style="width:100%;margin-top:14px">Fertig</button></div>`);
-      m.querySelector("#mNo").onclick=closeModal;m.onclick=ev=>{if(ev.target===m)closeModal();};
-      m.querySelectorAll("[data-paydel]").forEach(b=>b.onclick=()=>{if(confirmTwice(b)){closeModal();adm("pay-del",{id:b.dataset.paydel});}});});
-    document.getElementById("pzBtn").onclick=()=>numPad("Neuer Preis pro "+esc(un)+" in Euro",n=>{adm("product-set",{id:D.products[0].id,price:n});toast("Preis: "+eur(n)+" pro "+un);});
-    pe.querySelectorAll("[data-payin]").forEach(b=>b.onclick=()=>{const u=U(b.dataset.payin),x=acct(b.dataset.payin);
-      numPad(esc(u.name)+" – wie viel Euro bezahlt?"+(x.open>0?" (offen "+eur(x.open)+")":""),n=>{adm("pay-add",{p:u.id,amt:n});toast(eur(n)+" von "+u.name+" eingetragen");});});
-    pe.querySelectorAll("[data-payall]").forEach(b=>b.onclick=()=>{const u=U(b.dataset.payall),x=acct(b.dataset.payall);
-      confirmBox({what:eur(x.open)+" bezahlt",who:"<strong>"+esc(u.name)+"</strong> – damit ist alles beglichen",when:nowTxt(),ok:async()=>{await api("pay-add",{p:u.id,amt:x.open});renderAdmin();}});});
-    pe.querySelectorAll("[data-paydel]").forEach(b=>b.onclick=()=>{if(confirmTwice(b))adm("pay-del",{id:b.dataset.paydel});});}
+  const pe=document.getElementById("payEd");if(pe)payRender(pe);
   const lg=document.getElementById("lg");const last=D.log.slice(-30).reverse();
   lg.innerHTML=last.length?'<table>'+last.map(e=>`<tr><td>${new Date(e.t).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</td><td>${esc((U(e.p)||{name:"?"}).name)}</td><td>${e.q}× ${esc((P(e.pr)||{name:"?"}).name)}${e.nach?' <span class="chip on" style="background:#efe4d4;color:#7a5a3a">nachgetragen</span>':""}</td><td class="n">${eur(e.q*PRICE())}</td><td class="n"><button class="sec danger" data-del="${e.id}">Stornieren</button></td></tr>`).join("")+'</table>':'<p class="hint">Noch keine Buchungen.</p>';
   lg.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(confirmTwice(b))adm("storno",{id:b.dataset.del});});
