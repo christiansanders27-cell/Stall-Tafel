@@ -1,0 +1,15 @@
+STALL-TAFEL
+===========
+Die komplette Anleitung steht im Online-Dokument "Stall-Tafel – Einrichtung".
+
+Kurzfassung (in der App "Termux" eintippen bzw. einfügen):
+
+  termux-setup-storage
+  pkg install -y unzip && unzip -o ~/storage/downloads/Stall-Tafel.zip -d ~ && bash ~/stall-tafel/install.sh
+
+Danach in "Fully Kiosk Browser" als Startseite eintragen:
+  http://localhost:8080/?kiosk
+
+Start-PIN für die Verwaltung: 1234 (bitte gleich ändern!)
+Daten:      stall-tafel/data/data.json
+Sicherung:  stall-tafel/data/backups/ (jeden Tag automatisch)
