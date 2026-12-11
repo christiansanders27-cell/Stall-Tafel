@@ -316,10 +316,6 @@ def news_loop():
     import html as _html
     while True:
         try:
-            qotd_fetch()
-        except Exception:
-            pass
-        try:
             dienst_check()
         except Exception:
             pass
@@ -589,7 +585,10 @@ def apply(d, op, a):
     if op == "note-add":
         txt = str(a.get("text", "")).strip()[:200]
         if txt:
-            d.setdefault("notes", []).insert(0, {"id": uid(), "t": now, "text": txt, "until": str(a.get("until", ""))[:10], "prio": bool(a.get("prio"))})
+            by = str(a.get("by", "")).strip()[:40]
+            if by:
+                d["noteBy"] = by
+            d.setdefault("notes", []).insert(0, {"id": uid(), "t": now, "text": txt, "until": str(a.get("until", ""))[:10], "prio": bool(a.get("prio")), "by": by})
         return {}
     if op == "note-del":
         d["notes"] = [n for n in d.get("notes", []) if n["id"] != a.get("id")]
