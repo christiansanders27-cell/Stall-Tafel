@@ -827,6 +827,10 @@ nav button[data-v=offen]{display:none!important}
 .radside input{width:100%;margin:16px 0;accent-color:#a8581f;height:34px}
 .radleg{display:flex;align-items:center;font-size:13px;color:#76665a;margin-bottom:10px}.radleg i{display:inline-block;width:24px;height:10px;border-radius:3px;margin:0 2px}.radleg i:first-of-type{margin-left:8px}.radleg i:last-of-type{margin-right:8px}
 @media (max-width:820px){.radwrap{display:block}.radmap{width:100%;height:0;padding-top:100%;flex:none}.radside{margin:14px 0 0}.wxpage{padding:14px!important}}
+#windyF{position:absolute;left:-9999px;top:0;width:800px;height:500px;border:0;border-radius:18px;z-index:5;visibility:hidden;box-shadow:0 4px 14px rgba(60,35,15,.15)}
+#windyF.on{visibility:visible}
+.radph{height:calc(100vh - 200px);min-height:380px;border-radius:18px;background:#eadcc6}
+@media (max-width:820px){.radph{height:70vh}}
 </style>
 </head>
 <body>
@@ -1430,38 +1434,22 @@ function wxBody(){const w=D.weather||{};if(w.t==null)return `<p class="hint">${w
   <div class="wxdays">${days.map((d,i)=>`<div class="wxdr"><span class="wxdn">${dn(d,i)}</span>${wxIco(d.code,30)}<span class="wxmin">${deg(d.min)}</span><span class="wxrg"><i style="left:${(d.min-lo)/sp*100}%;width:${Math.max(4,(d.max-d.min)/sp*100)}%"></i></span><span class="wxmax">${deg(d.max)}</span><span class="wxpp${d.rain>=50?" hi":""}">💧 ${d.rain==null?"–":d.rain+" %"}</span></div>`).join("")}</div>
 `;}
 // ---------- Wetter-Seite mit DWD-Regenradar ----------
-const RAD={lat:52.235,lon:9.245,z:9,N:24};let radT=null,radI=0,radImgs=[],radTimes=[],wxTab="std";
-function renderWetter(){if(radT){clearInterval(radT);radT=null;}
+let wxTab="std";
+const WINDY="https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km%2Fh&zoom=11&overlay=radar&product=radar&level=surface&lat=52.237&lon=9.24&marker=true&message=true";
+// Windy-Radar wird beim Start unsichtbar vorgeladen und beim Öffnen nur über den Platzhalter gelegt (Umhängen würde neu laden)
+let windyF=null;
+function windyPre(){if(windyF)return;windyF=document.createElement("iframe");windyF.id="windyF";windyF.src=WINDY;windyF.setAttribute("frameborder","0");windyF.setAttribute("allowfullscreen","");document.body.appendChild(windyF);}
+setTimeout(windyPre,5000);
+function windyPlace(){if(!windyF)return;const ph=document.getElementById("radPh");
+  if(!ph||view!=="wetter"||wxTab!=="rad"){windyF.classList.remove("on");return;}
+  const r=ph.getBoundingClientRect();windyF.style.left=(r.left+window.pageXOffset)+"px";windyF.style.top=(r.top+window.pageYOffset)+"px";windyF.style.width=r.width+"px";windyF.style.height=r.height+"px";windyF.classList.add("on");}
+window.addEventListener("resize",windyPlace);
+try{new MutationObserver(()=>setTimeout(windyPlace,30)).observe(document.getElementById("main"),{childList:true});}catch(e){}
+function renderWetter(){windyPre();
   main.innerHTML=`<div class="wxseg"><button data-wt="std" class="${wxTab==="std"?"on":""}">Heute & 7 Tage</button><button data-wt="rad" class="${wxTab==="rad"?"on":""}">🌧 Regenradar</button></div>
-  <div class="card wxpage">${wxTab==="std"?wxBody():radHtml()}</div>`;
+  ${wxTab==="std"?`<div class="card wxpage">${wxBody()}</div>`:`<div class="radph" id="radPh"></div><p class="hint" style="margin:8px 4px 0">Regenradar rund um den Stall. Mit zwei Fingern zoomen, unten mit ▶ abspielen. Oben rechts kann man auf Regen-Vorhersage umschalten. Daten: Windy.com</p>`}`;
   main.querySelectorAll("[data-wt]").forEach(b=>b.onclick=()=>{wxTab=b.dataset.wt;renderWetter();});
-  if(wxTab==="rad")radInit();}
-function radGeo(){if(RAD.tiles)return;const n=Math.pow(2,RAD.z),x=(RAD.lon+180)/360*n,la=RAD.lat*Math.PI/180,y=(1-Math.log(Math.tan(la)+1/Math.cos(la))/Math.PI)/2*n,x0=Math.floor(x)-1,y0=Math.floor(y)-1;
-  RAD.tiles=[];for(let j=0;j<3;j++)for(let i=0;i<3;i++)RAD.tiles.push(`https://tile.openstreetmap.org/${RAD.z}/${x0+i}/${y0+j}.png`);
-  const S=2*Math.PI*6378137,mx=v=>v/n*S-S/2,my=v=>S/2-v/n*S;RAD.bb=[mx(x0),my(y0+3),mx(x0+3),my(y0)].map(v=>v.toFixed(1)).join(",");
-  RAD.px=(x-x0)/3*100;RAD.py=(y-y0)/3*100;RAD.W="https://maps.dwd.de/geoserver/dwd/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&FORMAT=image/png&TRANSPARENT=true&SRS=EPSG:3857&WIDTH=768&HEIGHT=768&STYLES=&BBOX="+RAD.bb;}
-// Radar im Hintergrund vorladen (alle 5 Minuten), damit es beim Öffnen sofort da ist
-let radAt=0,radKeep=[];
-function radPre(){radGeo();const now=Math.floor((Date.now()-10*60000)/300000)*300000;if(now===radAt)return;radAt=now;radTimes=[];radImgs=[];
-  for(let k=RAD.N-1;k>=0;k--)radTimes.push(new Date(now-k*300000));
-  radTimes.forEach((d,i)=>{const im=new Image();im.src=RAD.W+"&LAYERS=dwd:Niederschlagsradar&TIME="+d.toISOString().slice(0,19)+".000Z";radImgs[i]=im;});
-  radKeep=RAD.tiles.concat([RAD.W+"&LAYERS=dwd:Warnungen_Landkreise"]).map(u=>{const im=new Image();im.src=u;return im;});}
-setTimeout(radPre,4000);setInterval(radPre,300000);
-function radHtml(){radGeo();const t=RAD.tiles.map(u=>`<img src="${u}" alt="">`).join(""),px=RAD.px,py=RAD.py;
-  return `<div class="radwrap"><div class="radmap"><div class="radtiles">${t}</div><img class="radw" id="radW" alt=""><img class="radr" id="radR" alt=""><i class="raddot" style="left:${px}%;top:${py}%"></i><span class="radlab" style="left:${px}%;top:${py}%">Stall</span></div>
-  <div class="radside"><div class="radctl"><button class="ok" id="radP">▶</button><b id="radTm">jetzt</b></div><input type="range" id="radS" min="0" max="${RAD.N-1}" value="${RAD.N-1}">
-  <div class="radleg">wenig<i style="background:#9fd3ff"></i><i style="background:#2f8cff"></i><i style="background:#ffd23a"></i><i style="background:#ff7a1a"></i><i style="background:#d01c1c"></i>viel</div>
-  <p class="hint">Regen der letzten 2 Stunden. ▶ abspielen oder den Regler schieben. Unwetterwarnungen färben den Landkreis ein.</p>
-  <p class="hint" style="font-size:12px">Radar & Warnungen: Deutscher Wetterdienst · Karte © OpenStreetMap-Mitwirkende</p></div></div>`;}
-function radInit(){radPre();const W=RAD.W;
-  const r=document.getElementById("radR"),sl=document.getElementById("radS"),pb=document.getElementById("radP"),tm=document.getElementById("radTm"),p2=v=>(v<10?"0":"")+v;
-  document.getElementById("radW").src=W+"&LAYERS=dwd:Warnungen_Landkreise";
-  r.onerror=function(){if(this.src.indexOf("TIME=")>0)this.src=W+"&LAYERS=dwd:Niederschlagsradar";};
-  const show=i=>{radI=i;r.src=radImgs[i].src;const d=radTimes[i];tm.textContent=(i===RAD.N-1?"jetzt · ":"")+p2(d.getHours())+":"+p2(d.getMinutes())+" Uhr";sl.value=i;};
-  const stop=()=>{if(radT){clearInterval(radT);radT=null;}pb.textContent="▶";};
-  sl.oninput=()=>{stop();show(+sl.value);};
-  pb.onclick=()=>{if(radT){stop();return;}pb.textContent="❚❚";radT=setInterval(()=>{if(view!=="wetter"){stop();return;}show(radI>=RAD.N-1?0:radI+1);},450);};
-  show(RAD.N-1);}
+  setTimeout(windyPlace,30);}
 function rideOpen(){const R=rideNow();if(!R)return;const s0=sunOf(0),s1=sunOf(1);
   const m=modal(`<div class="mbox wide"><div class="q">Reitwetter – die nächsten Stunden</div>
   <div class="hint" style="margin-bottom:10px">☀ Heute hell ${s0.rise}–${s0.set} Uhr${s1.rise?` · morgen ${s1.rise}–${s1.set} Uhr`:""}</div>
