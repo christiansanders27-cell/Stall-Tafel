@@ -829,7 +829,7 @@ nav button[data-v=offen]{display:none!important}
 @media (max-width:820px){.radwrap{display:block}.radmap{width:100%;height:0;padding-top:100%;flex:none}.radside{margin:14px 0 0}.wxpage{padding:14px!important}}
 #windyF{position:fixed;left:-9999px;top:0;width:800px;height:500px;border:0;border-radius:18px;z-index:5;visibility:hidden;box-shadow:0 4px 14px rgba(60,35,15,.15)}
 #windyF.on{visibility:visible}
-.radph{height:460px;border-radius:18px;background:#eadcc6}
+.radph{height:calc(100vh - 290px);min-height:360px;border-radius:18px;background:#eadcc6}
 @media (max-width:820px){.radph{height:70vh}}
 .radcard{margin-top:14px}.radbar{display:flex;align-items:center;flex-wrap:wrap;margin-bottom:10px}.radbar>b{font-size:19px;margin-right:12px}
 .radbar>.sec{margin-right:12px}.radf{display:flex;flex:1;min-width:260px}.radf input{flex:1;min-width:0;font-size:17px;padding:10px 12px;border-radius:12px;border:2px solid #e2cfb1;margin-right:8px}
@@ -1450,13 +1450,16 @@ function windyPlace(){if(!windyF)return;const ph=document.getElementById("radPh"
   const r=ph.getBoundingClientRect();windyF.style.left=r.left+"px";windyF.style.top=r.top+"px";windyF.style.width=r.width+"px";windyF.style.height=r.height+"px";windyF.classList.add("on");}
 window.addEventListener("resize",windyPlace);setInterval(()=>{if(view==="wetter"||(windyF&&windyF.classList.contains("on")))windyPlace();},250);window.addEventListener("scroll",windyPlace,true);
 try{new MutationObserver(()=>setTimeout(windyPlace,30)).observe(document.body,{childList:true,subtree:false});new MutationObserver(()=>setTimeout(windyPlace,30)).observe(document.getElementById("main"),{childList:true});}catch(e){}
-function renderWetter(){windyPre();if(windyAt!=="stall")windyGo(WSTALL[0],WSTALL[1],"stall");
-  main.innerHTML=`<div class="card wxpage">${wxBody()}</div>
-  <div class="card wxpage radcard"><div class="radbar"><b id="radWhere">📍 Stall Auetal</b><button class="sec" id="radHome">📍 Zum Stall</button>
+let wxTab="std";
+function renderWetter(){windyPre();
+  main.innerHTML=`<div class="wxseg"><button data-wt="std" class="${wxTab==="std"?"on":""}">Heute & 7 Tage</button><button data-wt="rad" class="${wxTab==="rad"?"on":""}">🌧 Regenradar</button></div>
+  ${wxTab==="std"?`<div class="card wxpage">${wxBody()}</div>`:`<div class="card wxpage"><div class="radbar"><b id="radWhere">${windyAt==="stall"?"📍 Stall Auetal":"📍 "+esc(windyAt)}</b><button class="sec" id="radHome">📍 Zum Stall</button>
     <form id="radF" class="radf"><input id="radQ" placeholder="Ort suchen, z. B. Rinteln" autocomplete="off"><button class="ok" type="submit">Suchen</button></form></div>
     <div id="radRes" class="radres"></div>
     <div class="radph" id="radPh"></div>
-    <p class="hint" style="margin:8px 2px 0">Regenradar · mit zwei Fingern zoomen, unten mit ▶ abspielen · Daten: Windy.com</p></div>`;
+    <p class="hint" style="margin:8px 2px 0">Regenradar · mit zwei Fingern zoomen, unten mit ▶ abspielen · Daten: Windy.com</p></div>`}`;
+  main.querySelectorAll("[data-wt]").forEach(b=>b.onclick=()=>{wxTab=b.dataset.wt;if(wxTab==="rad"&&windyAt!=="stall")windyGo(WSTALL[0],WSTALL[1],"stall");renderWetter();});
+  if(wxTab!=="rad"){setTimeout(windyPlace,30);return;}
   document.getElementById("radHome").onclick=()=>{document.getElementById("radRes").innerHTML="";windyGo(WSTALL[0],WSTALL[1],"stall");};
   document.getElementById("radF").onsubmit=async e=>{e.preventDefault();const q=document.getElementById("radQ").value.trim(),rr=document.getElementById("radRes");if(!q)return;
     rr.innerHTML='<span class="hint">Suche …</span>';
