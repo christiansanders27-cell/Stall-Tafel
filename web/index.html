@@ -799,6 +799,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .t3 b,.t3 small{overflow-wrap:break-word;word-wrap:break-word;hyphens:auto}.t3 small{white-space:normal!important}
 .hbook2>span:nth-child(2),.t2>span:nth-child(2){flex:1;min-width:0}
 .t3 .dnm span{white-space:normal!important;overflow-wrap:break-word;word-wrap:break-word}
+.pwho small.plast{display:block;font-size:12px;color:#9a8670;font-weight:500;margin-top:1px}
 </style>
 </head>
 <body>
@@ -967,7 +968,7 @@ function payRender(pe){const un=D.products[0]?D.products[0].unit:"Sack",pz=PRICE
       <div class="pbox pmon psum2"><small>Genommen</small><div class="ps2"><div><b>${decQ} ${esc(un)}</b><span>im ${MK[2].f}</span></div><div><b>${allQ} ${esc(un)}</b><span>seit Beginn</span></div></div></div>
       <button class="pbox pprice" id="pzBtn"><small>Preis pro ${esc(un)}</small><b>${eur(pz)}</b><span>ändern ›</span></button></div>
     <div class="pseg"><button data-pm="open" class="${payMode==="open"?"on":""}">Offen (${nO})</button><button data-pm="all" class="${payMode==="all"?"on":""}">Alle (${rows.length})</button></div>
-    ${list.length?list.map(r=>{const x=r.a;return `<button class="prow${x.open>0?" due":""}" data-pk="${r.u.id}"><span class="pwho"><b>${esc(r.u.name)}</b><small>${esc(r.u.horse||"")}</small></span>
+    ${list.length?list.map(r=>{const x=r.a;return `<button class="prow${x.open>0?" due":""}" data-pk="${r.u.id}"><span class="pwho"><b>${esc(r.u.name)}</b><small>${esc(r.u.horse||"")}</small>${lastB(r.u.id)}</span>
       <span class="pdots">${MK.map(m=>dot(r,m)).join("")}</span>
       <span class="pamt${x.open>0?"":" ok"}">${x.open>0?eur(x.open):x.open<0?"+"+eur(-x.open)+"<small>Guthaben</small>":"✓ bezahlt"}</span><span class="pchev">›</span></button>`;}).join(""):'<div class="pempty">🎉 Niemand schuldet etwas.</div>'}
     <div class="hint plegend">Monate: <i class="o"></i>offen <i class="p"></i>bezahlt <i class="n"></i>nichts genommen · Zahl im Kreis = Säcke im Monat · Zeile antippen zum Kassieren. Zahlungen gleichen immer zuerst den ältesten Monat aus.</div>`;
@@ -1101,6 +1102,7 @@ const PRICE=()=>{const p=D.products[0];return p&&p.price?+p.price:10;};
 function acctMonths(pid){const pr=PRICE(),by={};D.log.filter(e=>e.p===pid).forEach(e=>{const d=new Date(e.t),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");by[k]=(by[k]||0)+e.q;});
   let paid=(D.payments||[]).filter(x=>x.p===pid).reduce((a,x)=>a+x.amt,0);const out={};
   Object.keys(by).sort().forEach(k=>{const owed=Math.round(by[k]*pr*100)/100,pay=Math.min(paid,owed);paid=Math.round((paid-pay)*100)/100;out[k]={q:by[k],owed,open:Math.round((owed-pay)*100)/100};});return out;}
+function lastB(pid){let t=0;D.log.forEach(e=>{if(e.p===pid&&e.t>t)t=e.t;});if(!t)return '<small class="plast">noch nie gebucht</small>';const d=new Date(t),y=d.getFullYear()!==new Date().getFullYear();return `<small class="plast">zuletzt gebucht ${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.${y?d.getFullYear():""}</small>`;}
 function acct(pid){const sacks=D.log.filter(e=>e.p===pid).reduce((a,e)=>a+e.q,0),pays=(D.payments||[]).filter(x=>x.p===pid),paid=pays.reduce((a,x)=>a+x.amt,0),owed=Math.round(sacks*PRICE()*100)/100;
   return {sacks,owed,paid,open:Math.round((owed-paid)*100)/100,pays:pays.slice().sort((a,b)=>b.t-a.t)};}
 // ---------- Geburtstage, Fundkiste, Reparaturen ----------
