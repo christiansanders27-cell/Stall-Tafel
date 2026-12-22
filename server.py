@@ -1137,6 +1137,12 @@ def cleanup_removed():
                 ("2026-12-11", "gelb", "Leichtverpackungen"), ("2026-12-18", "rest", "Restabfall"),
                 ("2026-12-24", "gelb", "Leichtverpackungen (verschoben)"))]
             ch = True
+        # Abfuhrtermine 2027 Radener Str. 12 (aws Schaumburg, Stand 16.12.2026) ergänzen, falls noch keine 2027er da sind
+        if d.get("waste") is not None and not any(x.get("d", "") >= "2027" for x in d.get("waste") or []):
+            add = [("rest", "Restabfall", m) for m in ['0102', '0115', '0129', '0212', '0226', '0312', '0325', '0409', '0423', '0508', '0522', '0604', '0618', '0702', '0716', '0730', '0813', '0827', '0910', '0924', '1008', '1022', '1105', '1119', '1203', '1217', '1231']] + [("papier", "Altpapier", m) for m in ['0102', '0129', '0226', '0325', '0423', '0522', '0618', '0716', '0813', '0910', '1008', '1105', '1203', '1231']] + [("gelb", "Leichtverpackungen", m) for m in ['0108', '0122', '0205', '0219', '0305', '0319', '0403', '0416', '0430', '0514', '0528', '0611', '0625', '0709', '0723', '0806', '0820', '0903', '0917', '1001', '1015', '1029', '1112', '1126', '1210', '1224']]
+            have = {(x.get("d"), x.get("k")) for x in d.get("waste") or []}
+            d["waste"] = sorted((d.get("waste") or []) + [{"d": "2027-" + m[:2] + "-" + m[2:], "k": k, "t": n} for k, n, m in add if ("2027-" + m[:2] + "-" + m[2:], k) not in have], key=lambda x: x["d"])
+            ch = True
         if ch:
             save(d)
 
