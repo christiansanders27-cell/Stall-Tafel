@@ -12,7 +12,7 @@ import base64
 import re
 import hashlib
 import socket
-import sys, io, zipfile
+import sys, io, zipfile, subprocess, signal, tempfile
 import math, os, shutil, threading, time, random, string, datetime, urllib.request, urllib.parse
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
@@ -70,20 +70,96 @@ def update_run():
     pre = names[0].split("/")[0] + "/"
     if pre + "server.py" not in names or pre + "web/index.html" not in names:
         raise ValueError("Download unvollständig – bitte nochmal versuchen")
-    # aktuelle Version sichern (ohne Daten)
-    shutil.rmtree(PREV_DIR, ignore_errors=True)
-    shutil.copytree(BASE, PREV_DIR, ignore=shutil.ignore_patterns("data", "__pycache__", "log.txt"))
-    for n in names:
-        rel = n[len(pre):]
-        if not rel or n.endswith("/") or rel.startswith("data/") or rel == "log.txt":
-            continue
-        dst = os.path.normpath(os.path.join(BASE, rel))
-        if not dst.startswith(BASE + os.sep):
-            continue
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        with open(dst, "wb") as f:
-            f.write(z.read(n))
+    # 1. Neue Version in einen eigenen Ordner legen und dort probeweise starten
+    neu = tempfile.mkdtemp(prefix="stall-tafel-neu-", dir=os.path.dirname(BASE))
+    try:
+        for n in names:
+            rel = n[len(pre):]
+            if not rel or n.endswith("/") or rel.startswith("data/") or rel == "log.txt":
+                continue
+            dst = os.path.normpath(os.path.join(neu, rel))
+            if not dst.startswith(neu + os.sep):
+                continue
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            with open(dst, "wb") as f:
+                f.write(z.read(n))
+        test_start(neu)
+        version = read_version(neu)
+        # 2. aktuelle Version sichern (ohne Daten), dann erst austauschen
+        shutil.rmtree(PREV_DIR, ignore_errors=True)
+        shutil.copytree(BASE, PREV_DIR, ignore=shutil.ignore_patterns("data", ".git", "__pycache__", "log.txt"))
+        try:
+            shutil.copytree(neu, BASE, dirs_exist_ok=True, ignore=shutil.ignore_patterns("data", "__pycache__"))
+        except Exception:
+            shutil.copytree(PREV_DIR, BASE, dirs_exist_ok=True)  # Speicher voll o. ä.: alles zurück
+            raise ValueError("Update konnte nicht gespeichert werden – alte Version bleibt")
+    finally:
+        shutil.rmtree(neu, ignore_errors=True)
+    try:
+        os.remove(UPD_FAIL)
+    except OSError:
+        pass
+    # 3. Wächter aus der ALTEN Version: holt sie zurück, falls die neue nicht hochkommt
+    subprocess.Popen([sys.executable, os.path.join(PREV_DIR, "server.py"), "--waechter", BASE, str(PORT), str(os.getpid()), version],
+                     cwd=PREV_DIR, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     restart_soon()
+
+
+def answers(port, version=None):
+    """Antwortet eine Tafel auf diesem Port (und in der erwarteten Version)?"""
+    try:
+        op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with op.open("http://127.0.0.1:%d/api/data" % port, timeout=5) as r:
+            x = json.load(r)
+        with op.open("http://127.0.0.1:%d/" % port, timeout=5) as r:
+            page = r.read()
+        return "people" in x and b"</html>" in page and (version is None or x.get("version") == version)
+    except Exception:
+        return False
+
+
+def test_start(folder):
+    """Startet die neue Version kurz mit einer Kopie der Daten auf einem freien Port."""
+    os.makedirs(os.path.join(folder, "data"), exist_ok=True)
+    x = load()
+    x["notify"], x["heat"] = {}, {}  # im Probelauf keine Push-Nachrichten und keine Heizungsabfrage
+    with open(os.path.join(folder, "data", "data.json"), "w", encoding="utf-8") as f:
+        json.dump(x, f, ensure_ascii=False)
+    with socket.socket() as so:
+        so.bind(("127.0.0.1", 0))
+        port = so.getsockname()[1]
+    p = subprocess.Popen([sys.executable, os.path.join(folder, "server.py")], cwd=folder, env=dict(os.environ, STALL_PORT=str(port)),
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        end = time.time() + 40
+        while time.time() < end:
+            if p.poll() is not None:
+                break
+            if answers(port, read_version(folder)):
+                return
+            time.sleep(0.5)
+        raise ValueError("Neue Version startet nicht – die alte läuft unverändert weiter")
+    finally:
+        p.kill()
+        p.wait()
+
+
+def waechter(base, port, pid, version):
+    """Läuft nach einem Update nebenher: Startet die neue Version nicht, kommt die alte zurück."""
+    time.sleep(6)
+    end, good = time.time() + 90, 0
+    while time.time() < end:
+        good = good + 1 if answers(port, version) else 0
+        if good >= 5:
+            return  # läuft stabil
+        time.sleep(2)
+    shutil.copytree(BASE, base, dirs_exist_ok=True, ignore=shutil.ignore_patterns("data", "__pycache__"))
+    with open(os.path.join(base, "data", "update-fehler.txt"), "w", encoding="utf-8") as f:
+        f.write(version)
+    try:
+        os.kill(pid, signal.SIGKILL)  # hängt sie nur, beenden; der Autostart startet die alte Version
+    except OSError:
+        pass
 
 
 def update_rollback():
@@ -95,6 +171,7 @@ DATA = os.path.join(DATA_DIR, "data.json")
 BACKUPS = os.path.join(DATA_DIR, "backups")
 PHOTOS = os.path.join(DATA_DIR, "photos")
 LOCK = threading.Lock()
+UPD_FAIL = os.path.join(DATA_DIR, "update-fehler.txt")
 
 # ---------- Rohrbegleitheizung (Shelly-Zwischenstecker mit Strommessung) ----------
 HEAT = {"configured": False, "ok": False, "on": False, "w": 0.0, "relay": True, "since": None, "checked": None}
@@ -370,6 +447,46 @@ def check_mypin(d, a):
         raise PermissionError("PIN falsch")
 
 
+TRIES, TRY_LOCK = {}, threading.Lock()
+
+
+def guard(key, ok):
+    """Schutz gegen PIN-Durchprobieren: nach 5 falschen Versuchen 1 Minute Pause, danach je 5 Minuten."""
+    now = time.time()
+    with TRY_LOCK:
+        t = TRIES.get(key) or {"n": 0, "until": 0, "rounds": 0}
+        if t["until"] > now:
+            sec = int(t["until"] - now) + 1
+            raise PermissionError("Zu viele falsche Versuche – bitte %s warten" % ("%d Sekunden" % sec if sec <= 60 else "%d Minuten" % math.ceil(sec / 60)))
+        if ok:
+            TRIES.pop(key, None)
+            return
+        t["n"] += 1
+        if t["n"] >= 5:
+            t.update(n=0, until=now + (60 if not t["rounds"] else 300), rounds=t["rounds"] + 1)
+        if len(TRIES) > 500:
+            TRIES.clear()
+        TRIES[key] = t
+    raise PermissionError("PIN falsch")
+
+
+def who(d, ip, headers, req=None):
+    """Wer fragt? "admin", die Kennung eines Einstellers oder None (nur öffentliche Daten)."""
+    req = req or {}
+    pin = str(req.get("pin") or headers.get("X-Pin") or "")
+    if pin:
+        guard((ip, "admin"), pin == str(d.get("pin")))
+        return "admin"
+    p, my = str(req.get("p") or ""), str(req.get("mypin") or "")
+    if not my:
+        p, my = str(headers.get("X-P") or ""), str(headers.get("X-My") or "")
+    if my and find(d["people"], "id", p):
+        h = (d.get("userPins") or {}).get(p)
+        guard((ip, p), bool(h) and h == pin_hash(p, my))
+        return p
+    return None
+
+
 def uid():
     return "".join(random.choice(string.ascii_lowercase + string.digits) for _ in range(8))
 
@@ -449,8 +566,13 @@ def lan_ip():
         return ""
 
 
-def public(d):
+def public(d, me=None):
     x = dict(d)
+    # Buchungen und Zahlungen: Admin sieht alles, ein Einsteller nur seine eigenen, sonst niemand
+    if me != "admin":
+        x["log"] = [e for e in d.get("log", []) if me and e.get("p") == me]
+        x["payments"] = [e for e in d.get("payments", []) if me and e.get("p") == me]
+        x["limited"] = True
     x["pinLen"] = len(str(d.get("pin", "1234")))
     x["weather"] = dict(WEATHER)
     x["news"] = NEWS.get("items", [])
@@ -475,6 +597,15 @@ def public(d):
         x["heatState"] = {"configured": True, "ok": True, "on": True, "relay": True,
                           "w": round(47.5 + 1.5 * math.sin(now / 600000.0), 1),
                           "since": hc.get("demoSince") or now, "checked": now - (now % 30000)}
+    # Kennung für alles, was sich ohne Buchung ändert – die Anzeige zeichnet sich dann neu
+    hs = x["heatState"]
+    x["live"] = hashlib.md5(json.dumps([WEATHER.get("at"), WEATHER.get("failed"), x["news"], x["updAvail"], hs.get("configured"), hs.get("ok"),
+                                        hs.get("on"), hs.get("relay"), round((hs.get("w") or 0) / 20)], ensure_ascii=False).encode("utf-8")).hexdigest()[:12]
+    try:
+        with open(UPD_FAIL, encoding="utf-8") as f:
+            x["updFail"] = f.read().strip()[:40]
+    except OSError:
+        pass
     return x
 
 
@@ -861,10 +992,12 @@ def apply(d, op, a):
         return {}
     if op == "import":
         x = a.get("data") or {}
+        if isinstance(x, dict) and x.get("limited"):
+            raise ValueError("Diese Sicherung ist unvollständig")
         if isinstance(x, dict) and all(k in x for k in ("people", "products", "log")):
             # alles aus der Sicherung übernehmen (Heu, Brett, Futter, Termine …);
             # PINs und Live-Werte (Wetter, Heizung) bleiben wie auf dem Tablet
-            skip = {"pin", "userPins", "rev", "weather", "news", "lanUrl", "qotd", "version", "updRemote", "updAvail", "prevVersion", "heatState", "pinLen", "pinSet"}
+            skip = {"pin", "userPins", "rev", "weather", "news", "lanUrl", "qotd", "version", "updRemote", "updAvail", "prevVersion", "heatState", "pinLen", "pinSet", "live", "limited", "updFail", "authBad", "wishNew"}
             for k, v in x.items():
                 if k not in skip:
                     d[k] = v
@@ -911,7 +1044,11 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if self.path.startswith("/api/data"):
             with LOCK:
-                return self.send_json(200, public(load()))
+                d = load()
+                try:
+                    return self.send_json(200, public(d, who(d, self.client_address[0], self.headers)))
+                except PermissionError:  # PIN inzwischen geändert: nur öffentliche Daten, Anzeige meldet ab
+                    return self.send_json(200, dict(public(d), authBad=True))
         return super().do_GET()
 
     def do_POST(self):
@@ -927,8 +1064,8 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.send_json(400, {"error": "kein JPEG"})
                 with LOCK:
                     d = load()
-                    if str(req.get("pin", "")) != str(d.get("pin")):
-                        return self.send_json(403, {"error": "PIN falsch"})
+                    if who(d, self.client_address[0], self.headers, req) != "admin":
+                        raise PermissionError("PIN falsch")
                     os.makedirs(PHOTOS, exist_ok=True)
                     pid = uid()
                     with open(os.path.join(PHOTOS, pid + ".jpg"), "wb") as fh:
@@ -936,7 +1073,9 @@ class Handler(SimpleHTTPRequestHandler):
                     d.setdefault("photos", []).append({"id": pid, "t": time.time() * 1000})
                     d["rev"] = d.get("rev", 0) + 1
                     save(d)
-                    return self.send_json(200, {"ok": True, "data": public(d)})
+                    return self.send_json(200, {"ok": True, "data": public(d, "admin")})
+            except PermissionError as e:
+                return self.send_json(403, {"error": str(e)})
             except Exception as e:  # noqa
                 return self.send_json(400, {"error": str(e)})
         if not self.path.startswith("/api/op"):
@@ -948,11 +1087,12 @@ class Handler(SimpleHTTPRequestHandler):
             req = json.loads(self.rfile.read(n) or b"{}")
             with LOCK:
                 d = load()
+                me = who(d, self.client_address[0], self.headers, req)
                 extra = apply(d, req.get("op"), req)
                 if req.get("op") not in ("login", "push-test", "wish-list"):
                     d["rev"] = d.get("rev", 0) + 1
                     save(d)
-                return self.send_json(200, {"ok": True, "data": public(d), **extra})
+                return self.send_json(200, {"ok": True, "data": public(d, me), **extra})
         except PermissionError as e:
             return self.send_json(403, {"error": str(e)})
         except Exception as e:  # noqa
@@ -1002,6 +1142,9 @@ def cleanup_removed():
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 6 and sys.argv[1] == "--waechter":
+        waechter(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5])
+        sys.exit(0)
     load()
     cleanup_removed()
     for fn in (heat_loop, weather_loop, news_loop):

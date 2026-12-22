@@ -852,6 +852,18 @@ nav button[data-v=offen]{display:none!important}
 <main id="main"><p class="hint">Lade …</p></main>
 <div class="toast" id="toast"><span id="toastTxt"></span><button id="undoBtn">Rückgängig</button></div>
 
+<script>
+// Notausgang: Startet die Oberfläche wegen eines Fehlers nicht, kann hier die vorherige Version zurückgeholt werden
+(function(){var shown=false;window.stReady=false;
+window.addEventListener("error",function(e){if(window.stReady||shown||!e.message)return;shown=true;
+  var d=document.createElement("div");d.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#f4ede3;color:#2b2118;padding:40px 20px;text-align:center;font:18px sans-serif";
+  d.innerHTML='<h2>Die Tafel startet nicht richtig</h2><p>Deine Daten sind sicher. Mit der Admin-PIN holst du die vorherige Version zurück.</p><input id="naP" type="password" inputmode="numeric" placeholder="Admin-PIN" style="font-size:24px;padding:12px;width:180px;text-align:center"><br><button id="naB" style="font-size:20px;padding:16px 26px;margin-top:16px;border:0;border-radius:14px;background:#a8581f;color:#fff">Vorherige Version zurückholen</button><p id="naM"></p>';
+  document.body.appendChild(d);
+  document.getElementById("naB").onclick=function(){var m=document.getElementById("naM"),x=new XMLHttpRequest();m.textContent="Einen Moment …";x.open("POST","api/op");x.setRequestHeader("Content-Type","application/json");
+    x.onload=function(){if(x.status===200){m.textContent="Wird zurückgeholt …";setTimeout(function(){location.reload();},12000);}else{try{m.textContent=JSON.parse(x.responseText).error;}catch(q){m.textContent="Hat nicht geklappt";}}};
+    x.onerror=function(){m.textContent="Keine Verbindung zur Tafel";};x.send(JSON.stringify({op:"update-rollback",pin:document.getElementById("naP").value}));};});
+})();
+</script>
 <script src="lib/qrcode.js"></script>
 <script>
 {
@@ -859,11 +871,20 @@ let D={people:[],products:[],tasks:[],log:[],tlog:[],rev:0},PIN=null;
 const main=document.getElementById("main");
 // ---------- Verbindung zum Pi ----------
 var lastOk=Date.now();
-async function refresh(force){
-  try{const r=await fetch("api/data",{cache:"no-store"});const x=await r.json();lastOk=Date.now();online(true);
-    if(force||x.rev!==D.rev){D=x;if(!busy())render();}}catch(e){online(false);}}
+// Zugang mitschicken: Buchungen und Zahlungen gibt der Server nur Admin bzw. dem Einsteller selbst
+function auth(h){if(PIN)h["X-Pin"]=PIN;else if(meP&&meK){h["X-P"]=meP;h["X-My"]=meK;}return h;}
+let VER0=null;
+async function refresh(force){const was=[PIN,meP,meK,D].slice();
+  try{const r=await fetch("api/data",{cache:"no-store",headers:auth({})});const x=await r.json();lastOk=Date.now();online(true);
+    if(was[0]!==PIN||was[1]!==meP||was[2]!==meK||was[3]!==D)return; // inzwischen an-/abgemeldet oder gebucht: veraltete Antwort
+    if(x.authBad){D=x;PIN=null;toast("Bitte neu anmelden");go("home");return;}
+    const calm=!busy()&&!document.getElementById("modal");
+    if(VER0===null)VER0=x.version;else if(x.version!==VER0&&view==="home"&&calm){location.reload();return;} // nach Update: neue Seite holen
+    if(force||x.rev!==D.rev){D=x;if(!busy())render();}
+    else if(x.live!==D.live){if(calm||view!=="home"&&view!=="wetter"){D=x;if(view==="home"||view==="wetter"&&wxTab==="std")render();}}
+  }catch(e){online(false);}}
 async function api(op,args){
-  try{const r=await fetch("api/op",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op,pin:PIN,...args})});
+  try{const r=await fetch("api/op",{method:"POST",headers:auth({"Content-Type":"application/json"}),body:JSON.stringify({op,pin:PIN,...args})});
     const x=await r.json();online(true);if(!r.ok){const er=new Error(x.error||"Fehler");er.srv=true;throw er;}D=x.data;return x;}
   catch(e){if(e.srv||e.message==="PIN falsch")throw e;online(false);throw e;}}
 function online(ok){const o=document.getElementById("off");o.style.display=ok?"none":"block";if(!ok)o.textContent="⚠ Keine Verbindung zur Stall-Tafel – Anzeige zeigt den Stand von "+hm(lastOk)+" Uhr. Es wird nichts gespeichert.";}
@@ -1243,7 +1264,7 @@ function meFlow(){const m=modal(`<div class="mbox"><div class="q">Einsteller</di
 function mePin(pid){const u=U(pid),has=(D.pinSet||[]).indexOf(pid)>=0;
   const m=modal(`<div class="mbox"><div class="pp"></div><button class="no" id="mNo" style="width:100%;margin-top:8px">✕ Abbrechen</button></div>`),el=m.querySelector(".pp");
   m.querySelector("#mNo").onclick=closeModal;
-  const enter=async t=>{try{await api("me-login",{p:pid,mypin:t});meP=pid;meK=t;closeModal();view="me";document.body.className="";setTimeout(()=>slideIn(false),0);document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on"));renderMe();window.scrollTo(0,0);return true;}catch(e){return false;}};
+  const enter=async t=>{try{await api("me-login",{p:pid,mypin:t});meP=pid;meK=t;closeModal();view="me";document.body.className="";setTimeout(()=>slideIn(false),0);document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on"));renderMe();window.scrollTo(0,0);return true;}catch(e){return pinBad(e);}};
   if(has){pinPad(el,`${esc(u.name)}: deine PIN`,enter,4);return;}
   pinPad(el,`${esc(u.name)}: neue PIN festlegen`,async t1=>{
     pinPad(el,"Bitte PIN wiederholen",async t2=>{if(t2!==t1){toast("Die PINs waren verschieden – nochmal");mePin(pid);return true;}
@@ -1780,7 +1801,7 @@ function bookPin(pid){const u=U(pid),has=(D.pinSet||[]).indexOf(pid)>=0;
   if(meP===pid&&meK){go2(meK);return;}
   const m=modal(`<div class="mbox"><div class="pp"></div><button class="no" id="mNo" style="width:100%;margin-top:8px">✕ Abbrechen</button></div>`),el=m.querySelector(".pp");
   m.querySelector("#mNo").onclick=closeModal;
-  const enter=async t=>{try{await api("me-login",{p:pid,mypin:t});go2(t);return true;}catch(e){return false;}};
+  const enter=async t=>{try{await api("me-login",{p:pid,mypin:t});go2(t);return true;}catch(e){return pinBad(e);}};
   if(has){pinPad(el,`${esc(u.name)} (${esc(HN(u))}): deine PIN`,enter,4);return;}
   pinPad(el,`${esc(u.name)}: noch keine PIN – bitte festlegen`,async t1=>{
     pinPad(el,"Bitte PIN wiederholen",async t2=>{if(t2!==t1){toast("Die PINs waren verschieden – nochmal");bookPin(pid);return true;}
@@ -1857,15 +1878,16 @@ function stockHtml(){const st=(n,b,u,low)=>`<div class="st${low?" low":""}"><div
 // ---------- Verwaltung ----------
 let pinIn="";
 // PIN-Feld ohne OK-Knopf: prüft automatisch, sobald genug Ziffern getippt sind
+let pinErr="";const pinBad=e=>{if(!e.srv)pinErr="Keine Verbindung zur Stall-Tafel";else if(e.message!=="PIN falsch")pinErr=esc(e.message);return false;};
 function pinPad(el,title,check,len){let v="";const L=len||D.pinLen||4;
   const draw=(msg)=>{el.innerHTML=`<h2 style="text-align:center">${title}</h2><div style="text-align:center;font-size:36px;letter-spacing:12px;height:44px">${"●".repeat(v.length)}${"○".repeat(Math.max(0,L-v.length))}</div>
   <div class="pin">${[1,2,3,4,5,6,7,8,9,"",0,"←"].map(k=>k===""?"<span></span>":`<button data-k="${k}">${k}</button>`).join("")}</div><p class="hint" style="text-align:center;min-height:22px${msg?";color:var(--warn);font-weight:700":""}">${msg||""}</p>`;
     el.querySelectorAll("[data-k]").forEach(b=>b.onclick=async()=>{const k=b.dataset.k;
       if(k==="←"){v=v.slice(0,-1);return draw();}
       if(v.length>=L)return;v+=k;draw();
-      if(v.length===L){const t=v;v="";const ok=await check(t);if(!ok)draw("PIN falsch – nochmal versuchen.");}});};
+      if(v.length===L){const t=v;v="";pinErr="";const ok=await check(t);if(!ok)draw(pinErr||"PIN falsch – nochmal versuchen.");}});};
   draw();}
-function renderPin(){pinPad(main,"Admin – PIN eingeben",async t=>{try{PIN=t;await api("login",{});renderAdmin();return true;}catch(e){PIN=null;return false;}});}
+function renderPin(){pinPad(main,"Admin – PIN eingeben",async t=>{try{PIN=t;await api("login",{});renderAdmin();return true;}catch(e){PIN=null;return pinBad(e);}});}
 // ---------- Verwaltung: Brett, Termine, Weide, Abwesenheit, Push, E-Mail ----------
 function bindExtras(){
   const g=id=>document.getElementById(id);
@@ -1992,7 +2014,7 @@ function admTiles(){const kids=Array.prototype.slice.call(main.childNodes),secs=
   if(admSec!=null&&admSec>=secs.length)admSec=null;admTiles2();}
 // Update einspielen: einmal bestätigen, Tafel startet neu, Seite lädt danach selbst neu
 function updDo(op,msg){const was=D.version;const c=modal(`<div class="mbox"><div class="mi" style="font-size:54px">🔄</div><div class="q">${op==="update-run"?"Update jetzt installieren?":"Zur vorherigen Version wechseln?"}</div><div class="what">Die Tafel startet dabei kurz neu (ca. 10–20 Sekunden). Deine Daten bleiben erhalten.</div><div class="btns"><button class="no" id="mNo">✕ Abbrechen</button><button class="ok" id="mYes">✓ Ja, los</button></div></div>`);
-  c.querySelector("#mNo").onclick=closeModal;c.querySelector("#mYes").onclick=async()=>{c.querySelector("#mYes").disabled=true;c.querySelector("#mYes").textContent="Lädt herunter …";
+  c.querySelector("#mNo").onclick=closeModal;c.querySelector("#mYes").onclick=async()=>{c.querySelector("#mYes").disabled=true;c.querySelector("#mYes").textContent="Lädt und prüft …";
   try{await api(op,{});}catch(e){closeModal();toast(e.message||"Update fehlgeschlagen");return;}
   modal(`<div class="mbox"><div class="mi" style="font-size:54px">🔄</div><div class="q">${msg}</div><div class="what">Gleich geht's weiter – die Seite lädt von selbst neu.</div></div>`);
   const t0=Date.now();const poll=()=>{fetch("api/data?t="+Date.now()).then(x=>x.json()).then(j=>{const v=(j.data||j).version;if(v&&v!==was||Date.now()-t0>25000)location.reload();else setTimeout(poll,2000);}).catch(()=>setTimeout(poll,2000));};
@@ -2029,7 +2051,7 @@ function renderAdmin(){
   <label style="display:block;margin:10px 0;font-size:18px"><input type="checkbox" id="hdemo"${(D.heat||{}).demo?" checked":""} style="width:24px;height:24px;vertical-align:middle;margin-right:8px">Vorführ-Anzeige: Tafel zeigt „Heizt“, auch ohne Zwischenstecker</label>
   <p class="hint">Shelly-Zwischenstecker mit Strommessung. Zieht die Heizung mehr als die angegebenen Watt, zeigt die Tafel „Heizt“. Die Vorführ-Anzeige schaltet sich von selbst ab, sobald eine Adresse eingetragen ist – sie überwacht nichts und schickt keine Push-Meldungen.</p>
   <h3>💶 Einstreu-Abrechnung</h3><div id="payEd"></div><h4 class="sub" style="margin-top:22px">Rückblick & Nachtragen (Sack je Einsteller und Monat)</h4><div class="card" style="padding:10px 16px" id="monEd"></div><h4 class="sub" style="margin-top:22px">Alle Buchungen</h4><div class="card" style="padding:6px 16px" id="lg"></div>
-  <h3>🔄 Update</h3><div class="card updc">${D.updAvail?`<div class="updnew">✨ Neue Version verfügbar <b>${esc(D.updRemote)}</b></div>`:`<div class="updok">✓ Die Tafel ist auf dem neuesten Stand</div>`}
+  <h3>🔄 Update</h3><div class="card updc">${D.updFail?`<p class="hint" style="color:var(--warn);font-weight:700">Das Update ${esc(D.updFail)} ist nicht gestartet. Die vorherige Version wurde automatisch zurückgeholt.</p>`:""}${D.updAvail?`<div class="updnew">✨ Neue Version verfügbar <b>${esc(D.updRemote)}</b></div>`:`<div class="updok">✓ Die Tafel ist auf dem neuesten Stand</div>`}
     <div class="hint" style="margin:6px 0 12px">Installiert: <b>${esc(D.version||"unbekannt")}</b>${D.prevVersion?` · Vorherige gesichert: ${esc(D.prevVersion)}`:""}</div>
     <div class="row">${D.updAvail?'<button class="ok" id="updRun">🔄 Update holen</button>':'<button class="sec" id="updChk">Nach Updates suchen</button>'}${D.prevVersion?'<button class="sec" id="updBack" style="margin-left:10px">↩ Vorherige Version</button>':""}</div>
     <div class="hint" style="margin-top:10px">Deine Daten (Buchungen, Einsteller, Zahlungen …) bleiben bei Update und Zurückwechseln erhalten.</div></div>
@@ -2093,7 +2115,7 @@ if(/kiosk/.test(location.search)){
   window.stWake=touch;try{if(fully&&fully.bind)fully.bind("onMotion","window.stWake()");}catch(e){}
   setInterval(()=>{document.getElementById("nclock").textContent=hm(Date.now());const nd=isNight()&&Date.now()-lastTouch>60000;setDark(nd);if(!nd&&SV().on&&Date.now()-lastTouch>SV().wait*60000&&!document.getElementById("modal"))setSaver(true);},5000);
 }
-refresh(true);
+refresh(true);window.stReady=true;
 }
 </script>
 </body>
